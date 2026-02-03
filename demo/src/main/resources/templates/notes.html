@@ -45,8 +45,14 @@
             color: #fff;
             font-size: 2.5rem;
             font-weight: 700;
-            margin-bottom: 2rem;
+            margin-bottom: 0.5rem;
             text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
         }
 
         .form-card {
@@ -96,6 +102,8 @@
             font-weight: 600;
             font-family: inherit;
             transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
         }
 
         .btn-add {
@@ -121,12 +129,99 @@
             color: #dc2626;
         }
 
+        .btn-edit {
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 0.5rem 0.875rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-edit:hover {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .btn-cancel {
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 0.5rem 0.875rem;
+            font-size: 0.8rem;
+            text-decoration: none;
+        }
+
+        .btn-cancel:hover {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-save {
+            background: #f59e0b;
+            color: #fff;
+            padding: 0.5rem 0.875rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-save:hover {
+            background: #d97706;
+        }
+
+        .edit-form {
+            background: #fff;
+            border: 2px solid #f59e0b;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .edit-form input[type="text"],
+        .edit-form textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            margin-bottom: 0.75rem;
+            font-family: inherit;
+        }
+
+        .edit-form textarea {
+            min-height: 100px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .edit-form input[type="text"]:focus,
+        .edit-form textarea:focus {
+            outline: none;
+            border-color: #f59e0b;
+        }
+
+        .edit-form .edit-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
         .notes-list {
             background: rgba(255,255,255,0.95);
             backdrop-filter: blur(20px);
             border-radius: 20px;
             padding: 1.5rem;
             box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        .note-wrapper {
+            transition: transform 0.15s ease;
+        }
+
+        .note-wrapper.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
         }
 
         .note-item {
@@ -136,6 +231,11 @@
             margin-bottom: 1rem;
             border-left: 4px solid #f59e0b;
             transition: all 0.2s;
+            cursor: grab;
+        }
+
+        .note-item:active {
+            cursor: grabbing;
         }
 
         .note-item:last-child {
@@ -144,7 +244,6 @@
 
         .note-item:hover {
             background: #fef3c7;
-            transform: translateX(4px);
         }
 
         .note-header {
@@ -153,6 +252,35 @@
             align-items: flex-start;
             gap: 1rem;
             margin-bottom: 0.75rem;
+        }
+
+        .note-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+        }
+
+        .drag-handle {
+            color: #e5d5a8;
+            cursor: grab;
+            padding: 0.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .drag-handle span {
+            display: block;
+            width: 18px;
+            height: 2px;
+            background: #e5d5a8;
+            border-radius: 1px;
         }
 
         .note-tittel {
@@ -206,7 +334,7 @@
                 flex-direction: column;
                 gap: 0.75rem;
             }
-            .note-header form {
+            .note-actions {
                 align-self: flex-start;
             }
         }
@@ -216,6 +344,7 @@
     <div class="container">
         <a class="back" th:href="@{/}">&larr; Tilbake</a>
         <h1>Notater</h1>
+        <p class="subtitle">Dra og slipp for a endre rekkefolge</p>
 
         <div class="form-card">
             <form th:action="@{/notes/add}" th:object="${nyNote}" method="post">
@@ -225,22 +354,94 @@
             </form>
         </div>
 
-        <div class="notes-list">
+        <div class="notes-list" id="notesList">
             <div th:if="${#lists.isEmpty(notes)}" class="empty">
                 <p>Ingen notater enda. Legg til et ovenfor!</p>
             </div>
 
-            <div th:each="note : ${notes}" class="note-item">
-                <div class="note-header">
-                    <span class="note-tittel" th:text="${note.tittel}"></span>
-                    <form th:action="@{/notes/delete/{id}(id=${note.id})}" method="post">
-                        <button type="submit" class="btn btn-delete">Slett</button>
+            <div th:each="note : ${notes}" class="note-wrapper" th:data-id="${note.id}" draggable="true">
+                <!-- Edit form -->
+                <div th:if="${editNote != null and editNote.id == note.id}" class="edit-form">
+                    <form th:action="@{/notes/edit/{id}(id=${note.id})}" method="post">
+                        <input type="text" name="tittel" th:value="${note.tittel}" placeholder="Tittel" required />
+                        <textarea name="innhold" th:text="${note.innhold}" placeholder="Innhold"></textarea>
+                        <div class="edit-actions">
+                            <a th:href="@{/notes}" class="btn btn-cancel">Avbryt</a>
+                            <button type="submit" class="btn btn-save">Lagre</button>
+                        </div>
                     </form>
                 </div>
-                <div class="note-innhold" th:text="${note.innhold}" th:if="${note.innhold != null and !note.innhold.isEmpty()}"></div>
-                <div class="note-dato" th:text="${#temporals.format(note.opprettet, 'dd.MM.yyyy HH:mm')}"></div>
+                <!-- Normal view -->
+                <div th:if="${editNote == null or editNote.id != note.id}" class="note-item">
+                    <div class="note-header">
+                        <div class="note-title-row">
+                            <div class="drag-handle">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                            <span class="note-tittel" th:text="${note.tittel}"></span>
+                        </div>
+                        <div class="note-actions">
+                            <a th:href="@{/notes/edit/{id}(id=${note.id})}" class="btn btn-edit">Rediger</a>
+                            <form th:action="@{/notes/delete/{id}(id=${note.id})}" method="post">
+                                <button type="submit" class="btn btn-delete">Slett</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="note-innhold" th:text="${note.innhold}" th:if="${note.innhold != null and !note.innhold.isEmpty()}"></div>
+                    <div class="note-dato" th:text="${#temporals.format(note.opprettet, 'dd.MM.yyyy HH:mm')}"></div>
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const list = document.getElementById('notesList');
+            let draggedItem = null;
+
+            list.addEventListener('dragstart', function(e) {
+                if (e.target.classList.contains('note-wrapper')) {
+                    draggedItem = e.target;
+                    e.target.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                }
+            });
+
+            list.addEventListener('dragend', function(e) {
+                if (e.target.classList.contains('note-wrapper')) {
+                    e.target.classList.remove('dragging');
+                    saveOrder();
+                }
+            });
+
+            list.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                const wrapper = e.target.closest('.note-wrapper');
+                if (wrapper && wrapper !== draggedItem) {
+                    const rect = wrapper.getBoundingClientRect();
+                    const midY = rect.top + rect.height / 2;
+
+                    if (e.clientY < midY) {
+                        wrapper.parentNode.insertBefore(draggedItem, wrapper);
+                    } else {
+                        wrapper.parentNode.insertBefore(draggedItem, wrapper.nextSibling);
+                    }
+                }
+            });
+
+            function saveOrder() {
+                const items = document.querySelectorAll('.note-wrapper[data-id]');
+                const order = Array.from(items).map(item => ({ id: item.dataset.id }));
+
+                fetch('/notes/reorder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(order)
+                });
+            }
+        });
+    </script>
 </body>
 </html>

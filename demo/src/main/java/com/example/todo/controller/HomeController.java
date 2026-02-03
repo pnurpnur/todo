@@ -20,8 +20,8 @@ public class HomeController {
 
     @GetMapping("/")
     public String index(Model model) {
-        model.addAttribute("todos", todoRepository.findAll());
-        model.addAttribute("notes", noteRepository.findAll());
+        model.addAttribute("todos", todoRepository.findAllByOrderByPrioritetAsc());
+        model.addAttribute("notes", noteRepository.findAllByOrderByPrioritetAsc());
         return "index";
     }
 }

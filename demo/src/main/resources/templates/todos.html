@@ -45,8 +45,14 @@
             color: #fff;
             font-size: 2.5rem;
             font-weight: 700;
-            margin-bottom: 2rem;
+            margin-bottom: 0.5rem;
             text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
         }
 
         .form-card {
@@ -95,6 +101,8 @@
             font-weight: 600;
             font-family: inherit;
             transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
         }
 
         .btn-add {
@@ -132,12 +140,89 @@
             color: #dc2626;
         }
 
+        .btn-edit {
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 0.625rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-edit:hover {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+
+        .btn-cancel {
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 0.625rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-cancel:hover {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-save {
+            background: #667eea;
+            color: #fff;
+            padding: 0.625rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-save:hover {
+            background: #5a67d8;
+        }
+
+        .edit-form {
+            background: #fff;
+            border: 2px solid #667eea;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .edit-form input[type="text"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            margin-bottom: 0.75rem;
+            font-family: inherit;
+        }
+
+        .edit-form input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .edit-form .edit-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
         .todos-list {
             background: rgba(255,255,255,0.95);
             backdrop-filter: blur(20px);
             border-radius: 20px;
             padding: 1.5rem;
             box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        .todo-wrapper {
+            transition: transform 0.15s ease;
+        }
+
+        .todo-wrapper.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
+        }
+
+        .todo-wrapper.drag-over {
+            transform: translateY(8px);
         }
 
         .todo-item {
@@ -147,9 +232,14 @@
             margin-bottom: 1rem;
             display: flex;
             align-items: center;
-            gap: 1.25rem;
+            gap: 1rem;
             border-left: 4px solid #667eea;
             transition: all 0.2s;
+            cursor: grab;
+        }
+
+        .todo-item:active {
+            cursor: grabbing;
         }
 
         .todo-item:last-child {
@@ -158,7 +248,6 @@
 
         .todo-item:hover {
             background: #f0f2f8;
-            transform: translateX(4px);
         }
 
         .todo-item.ferdig {
@@ -169,6 +258,28 @@
         .todo-item.ferdig .todo-tittel {
             text-decoration: line-through;
             color: #64748b;
+        }
+
+        .drag-handle {
+            color: #cbd5e1;
+            font-size: 1.2rem;
+            cursor: grab;
+            padding: 0.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .drag-handle span {
+            display: block;
+            width: 18px;
+            height: 2px;
+            background: #cbd5e1;
+            border-radius: 1px;
         }
 
         .todo-info { flex: 1; }
@@ -229,6 +340,14 @@
                 flex-direction: column;
                 align-items: flex-start;
             }
+            .drag-handle {
+                position: absolute;
+                top: 1rem;
+                right: 1rem;
+            }
+            .todo-wrapper {
+                position: relative;
+            }
             .actions {
                 width: 100%;
                 margin-top: 1rem;
@@ -246,6 +365,7 @@
     <div class="container">
         <a class="back" th:href="@{/}">&larr; Tilbake</a>
         <h1>Todos</h1>
+        <p class="subtitle">Dra og slipp for a endre rekkefolge</p>
 
         <div class="form-card">
             <form th:action="@{/todos/add}" th:object="${nyTodo}" method="post">
@@ -255,27 +375,98 @@
             </form>
         </div>
 
-        <div class="todos-list">
+        <div class="todos-list" id="todosList">
             <div th:if="${#lists.isEmpty(todos)}" class="empty">
                 <p>Ingen todos enda. Legg til en ovenfor!</p>
             </div>
 
-            <div th:each="todo : ${todos}" class="todo-item" th:classappend="${todo.ferdig} ? 'ferdig'">
-                <div class="todo-info">
-                    <div class="todo-tittel" th:text="${todo.tittel}"></div>
-                    <div class="todo-beskrivelse" th:text="${todo.beskrivelse}" th:if="${todo.beskrivelse != null and !todo.beskrivelse.isEmpty()}"></div>
-                    <div class="todo-dato" th:text="${#temporals.format(todo.opprettet, 'dd.MM.yyyy HH:mm')}"></div>
+            <div th:each="todo : ${todos}" class="todo-wrapper" th:data-id="${todo.id}" draggable="true">
+                <!-- Edit form -->
+                <div th:if="${editTodo != null and editTodo.id == todo.id}" class="edit-form">
+                    <form th:action="@{/todos/edit/{id}(id=${todo.id})}" method="post">
+                        <input type="text" name="tittel" th:value="${todo.tittel}" placeholder="Tittel" required />
+                        <input type="text" name="beskrivelse" th:value="${todo.beskrivelse}" placeholder="Beskrivelse (valgfritt)" />
+                        <div class="edit-actions">
+                            <a th:href="@{/todos}" class="btn btn-cancel">Avbryt</a>
+                            <button type="submit" class="btn btn-save">Lagre</button>
+                        </div>
+                    </form>
                 </div>
-                <div class="actions">
-                    <form th:action="@{/todos/toggle/{id}(id=${todo.id})}" method="post">
-                        <button type="submit" class="btn btn-done" th:text="${todo.ferdig} ? 'Angre' : 'Ferdig'"></button>
-                    </form>
-                    <form th:action="@{/todos/delete/{id}(id=${todo.id})}" method="post">
-                        <button type="submit" class="btn btn-delete">Slett</button>
-                    </form>
+                <!-- Normal view -->
+                <div th:if="${editTodo == null or editTodo.id != todo.id}" class="todo-item" th:classappend="${todo.ferdig} ? 'ferdig'">
+                    <div class="drag-handle">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <div class="todo-info">
+                        <div class="todo-tittel" th:text="${todo.tittel}"></div>
+                        <div class="todo-beskrivelse" th:text="${todo.beskrivelse}" th:if="${todo.beskrivelse != null and !todo.beskrivelse.isEmpty()}"></div>
+                        <div class="todo-dato" th:text="${#temporals.format(todo.opprettet, 'dd.MM.yyyy HH:mm')}"></div>
+                    </div>
+                    <div class="actions">
+                        <a th:href="@{/todos/edit/{id}(id=${todo.id})}" class="btn btn-edit">Rediger</a>
+                        <form th:action="@{/todos/toggle/{id}(id=${todo.id})}" method="post">
+                            <button type="submit" class="btn btn-done" th:text="${todo.ferdig} ? 'Angre' : 'Ferdig'"></button>
+                        </form>
+                        <form th:action="@{/todos/delete/{id}(id=${todo.id})}" method="post">
+                            <button type="submit" class="btn btn-delete">Slett</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const list = document.getElementById('todosList');
+            let draggedItem = null;
+
+            list.addEventListener('dragstart', function(e) {
+                if (e.target.classList.contains('todo-wrapper')) {
+                    draggedItem = e.target;
+                    e.target.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                }
+            });
+
+            list.addEventListener('dragend', function(e) {
+                if (e.target.classList.contains('todo-wrapper')) {
+                    e.target.classList.remove('dragging');
+                    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+                    saveOrder();
+                }
+            });
+
+            list.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                const wrapper = e.target.closest('.todo-wrapper');
+                if (wrapper && wrapper !== draggedItem) {
+                    const rect = wrapper.getBoundingClientRect();
+                    const midY = rect.top + rect.height / 2;
+
+                    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+
+                    if (e.clientY < midY) {
+                        wrapper.parentNode.insertBefore(draggedItem, wrapper);
+                    } else {
+                        wrapper.parentNode.insertBefore(draggedItem, wrapper.nextSibling);
+                    }
+                }
+            });
+
+            function saveOrder() {
+                const items = document.querySelectorAll('.todo-wrapper[data-id]');
+                const order = Array.from(items).map(item => ({ id: item.dataset.id }));
+
+                fetch('/todos/reorder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(order)
+                });
+            }
+        });
+    </script>
 </body>
 </html>

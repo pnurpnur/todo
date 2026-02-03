@@ -128,12 +128,16 @@
         }
 
         .todo-item {
+            display: block;
+            text-decoration: none;
+            color: inherit;
             background: #f8f9fc;
             border-radius: 12px;
             padding: 1rem 1.25rem;
             margin-bottom: 0.75rem;
             border-left: 4px solid #667eea;
             transition: all 0.2s;
+            cursor: pointer;
         }
 
         .todo-item:hover {
@@ -165,12 +169,16 @@
         }
 
         .note-item {
+            display: block;
+            text-decoration: none;
+            color: inherit;
             background: #fffbeb;
             border-radius: 12px;
             padding: 1rem 1.25rem;
             margin-bottom: 0.75rem;
             border-left: 4px solid #f59e0b;
             transition: all 0.2s;
+            cursor: pointer;
         }
 
         .note-item:hover {
@@ -223,10 +231,10 @@
                     <div th:if="${#lists.isEmpty(todos)}" class="empty">
                         <p>Ingen todos enda.</p>
                     </div>
-                    <div th:each="todo : ${todos}" class="todo-item" th:classappend="${todo.ferdig} ? 'ferdig'">
+                    <a th:each="todo : ${todos}" th:href="@{/todos}" class="todo-item" th:classappend="${todo.ferdig} ? 'ferdig'">
                         <div class="todo-tittel" th:text="${todo.tittel}"></div>
                         <div class="todo-beskrivelse" th:text="${todo.beskrivelse}" th:if="${todo.beskrivelse != null and !todo.beskrivelse.isEmpty()}"></div>
-                    </div>
+                    </a>
                 </div>
 
                 <div class="section">
@@ -234,10 +242,10 @@
                     <div th:if="${#lists.isEmpty(notes)}" class="empty">
                         <p>Ingen notater enda.</p>
                     </div>
-                    <div th:each="note : ${notes}" class="note-item">
+                    <a th:each="note : ${notes}" th:href="@{/notes}" class="note-item">
                         <div class="note-tittel" th:text="${note.tittel}"></div>
                         <div class="note-innhold" th:text="${note.innhold}" th:if="${note.innhold != null and !note.innhold.isEmpty()}"></div>
-                    </div>
+                    </a>
                 </div>
             </div>
         </div>

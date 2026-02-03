@@ -14,6 +14,7 @@ public class Todo {
     private String beskrivelse;
     private boolean ferdig;
     private LocalDateTime opprettet;
+    private Integer prioritet = 0;
 
     public Todo() {
         this.opprettet = LocalDateTime.now();
@@ -57,5 +58,13 @@ public class Todo {
 
     public void setOpprettet(LocalDateTime opprettet) {
         this.opprettet = opprettet;
+    }
+
+    public Integer getPrioritet() {
+        return prioritet;
+    }
+
+    public void setPrioritet(Integer prioritet) {
+        this.prioritet = prioritet;
     }
 }
