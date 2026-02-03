@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo &amp; Notater</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+        .container { max-width: 800px; margin: 40px auto; padding: 0 1rem; }
+        .header { text-align: center; margin-bottom: 2rem; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .header p { color: #666; margin-bottom: 1.5rem; }
+        h2 { font-size: 1.4rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+        h2 a { font-size: 0.9rem; font-weight: normal; color: #4a90d9; text-decoration: none; }
+        h2 a:hover { text-decoration: underline; }
+        .links { display: flex; gap: 1rem; justify-content: center; }
+        .links a {
+            display: block; padding: 1rem 2rem; background: #fff; border-radius: 8px;
+            text-decoration: none; color: #333; font-size: 1rem; font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .links a:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+        .section { margin-top: 2rem; }
+        .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        @media (max-width: 600px) { .columns { grid-template-columns: 1fr; } }
+        .todo-item {
+            background: #fff; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .todo-item.ferdig { opacity: 0.6; }
+        .todo-item.ferdig .todo-tittel { text-decoration: line-through; }
+        .todo-tittel { font-weight: 600; font-size: 0.95rem; }
+        .todo-beskrivelse { color: #666; font-size: 0.85rem; margin-top: 0.2rem; }
+        .note-item {
+            background: #fff; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .note-tittel { font-weight: 600; font-size: 0.95rem; }
+        .note-innhold { color: #666; font-size: 0.85rem; margin-top: 0.2rem; white-space: pre-wrap; overflow: hidden; max-height: 3em; }
+        .empty { color: #999; font-size: 0.9rem; padding: 1rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Todo &amp; Notater</h1>
+            <p>Velg hva du vil gjøre</p>
+            <div class="links">
+                <a th:href="@{/todos}">+ Ny Todo</a>
+                <a th:href="@{/notes}">+ Nytt Notat</a>
+            </div>
+        </div>
+
+        <div class="columns">
+            <div class="section">
+                <h2>Todos <a th:href="@{/todos}">Se alle</a></h2>
+                <div th:if="${#lists.isEmpty(todos)}" class="empty">
+                    <p>Ingen todos enda.</p>
+                </div>
+                <div th:each="todo : ${todos}" class="todo-item" th:classappend="${todo.ferdig} ? 'ferdig'">
+                    <div class="todo-tittel" th:text="${todo.tittel}"></div>
+                    <div class="todo-beskrivelse" th:text="${todo.beskrivelse}" th:if="${todo.beskrivelse != null and !todo.beskrivelse.isEmpty()}"></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Notater <a th:href="@{/notes}">Se alle</a></h2>
+                <div th:if="${#lists.isEmpty(notes)}" class="empty">
+                    <p>Ingen notater enda.</p>
+                </div>
+                <div th:each="note : ${notes}" class="note-item">
+                    <div class="note-tittel" th:text="${note.tittel}"></div>
+                    <div class="note-innhold" th:text="${note.innhold}" th:if="${note.innhold != null and !note.innhold.isEmpty()}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

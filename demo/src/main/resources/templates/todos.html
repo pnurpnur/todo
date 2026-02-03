@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todos</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+        .container { max-width: 700px; margin: 40px auto; padding: 0 1rem; }
+        h1 { margin-bottom: 1.5rem; }
+        a.back { color: #666; text-decoration: none; display: inline-block; margin-bottom: 1rem; }
+        a.back:hover { color: #333; }
+        .form-card { background: #fff; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .form-card input[type="text"], .form-card textarea {
+            width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; margin-bottom: 0.75rem;
+        }
+        .form-card textarea { resize: vertical; min-height: 60px; }
+        .btn { padding: 0.5rem 1.2rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+        .btn-add { background: #4a90d9; color: #fff; }
+        .btn-add:hover { background: #3a7bc8; }
+        .btn-done { background: #5cb85c; color: #fff; }
+        .btn-done:hover { background: #4cae4c; }
+        .btn-delete { background: #d9534f; color: #fff; }
+        .btn-delete:hover { background: #c9302c; }
+        .todo-item {
+            background: #fff; border-radius: 8px; padding: 1rem 1.5rem; margin-bottom: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; align-items: center; gap: 1rem;
+        }
+        .todo-item.ferdig { opacity: 0.6; }
+        .todo-item.ferdig .todo-tittel { text-decoration: line-through; }
+        .todo-info { flex: 1; }
+        .todo-tittel { font-weight: 600; }
+        .todo-beskrivelse { color: #666; font-size: 0.9rem; margin-top: 0.25rem; }
+        .todo-dato { color: #999; font-size: 0.8rem; margin-top: 0.25rem; }
+        .actions { display: flex; gap: 0.5rem; }
+        .empty { color: #999; text-align: center; padding: 2rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="back" th:href="@{/}">&larr; Tilbake</a>
+        <h1>Todos</h1>
+
+        <div class="form-card">
+            <form th:action="@{/todos/add}" th:object="${nyTodo}" method="post">
+                <input type="text" th:field="*{tittel}" placeholder="Tittel" required />
+                <input type="text" th:field="*{beskrivelse}" placeholder="Beskrivelse (valgfritt)" />
+                <button type="submit" class="btn btn-add">Legg til</button>
+            </form>
+        </div>
+
+        <div th:if="${#lists.isEmpty(todos)}" class="empty">
+            <p>Ingen todos enda. Legg til en ovenfor!</p>
+        </div>
+
+        <div th:each="todo : ${todos}" class="todo-item" th:classappend="${todo.ferdig} ? 'ferdig'">
+            <div class="todo-info">
+                <div class="todo-tittel" th:text="${todo.tittel}"></div>
+                <div class="todo-beskrivelse" th:text="${todo.beskrivelse}" th:if="${todo.beskrivelse != null and !todo.beskrivelse.isEmpty()}"></div>
+                <div class="todo-dato" th:text="${#temporals.format(todo.opprettet, 'dd.MM.yyyy HH:mm')}"></div>
+            </div>
+            <div class="actions">
+                <form th:action="@{/todos/toggle/{id}(id=${todo.id})}" method="post">
+                    <button type="submit" class="btn btn-done" th:text="${todo.ferdig} ? 'Angre' : 'Ferdig'"></button>
+                </form>
+                <form th:action="@{/todos/delete/{id}(id=${todo.id})}" method="post">
+                    <button type="submit" class="btn btn-delete">Slett</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
